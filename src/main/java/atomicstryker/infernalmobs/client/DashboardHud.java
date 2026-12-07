@@ -11,6 +11,7 @@ import com.gtnewhorizons.dashboard.api.HudBounds;
 import com.gtnewhorizons.dashboard.api.HudElement;
 import com.gtnewhorizons.dashboard.api.HudRegistry;
 
+import atomicstryker.infernalmobs.common.InfernalMobsCore;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -44,6 +45,9 @@ public final class DashboardHud {
         HEALTH_BAR.setPreview(
             (screenWidth, screenHeight) -> HudRegistry
                 .render(HEALTH_BAR, () -> drawPreview(screenWidth, screenHeight)));
+        HEALTH_BAR.setActiveCheck(
+            () -> !InfernalMobsCore.instance()
+                .getIsHealthBarDisabled());
         HudRegistry.register(HEALTH_BAR);
     }
 
