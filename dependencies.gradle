@@ -2,6 +2,4 @@
 
 dependencies {
     compileOnly("com.github.GTNewHorizons:Dashboard:1.0.2:api")
-
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Dashboard:1.0.31:dev")
 }
