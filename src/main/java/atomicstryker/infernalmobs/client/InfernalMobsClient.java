@@ -131,7 +131,8 @@ public class InfernalMobsClient implements ISidedProxy {
                     healthBarRetainTime = System.currentTimeMillis() + 3000L;
                 }
 
-                if (dashboardLoaded && !DashboardHud.beginRender(event.resolution)) {
+                if (dashboardLoaded && !DashboardHud
+                    .beginRender(event.resolution, mod.getEntityDisplayName(target), mod.getDisplayNames())) {
                     return;
                 }
 

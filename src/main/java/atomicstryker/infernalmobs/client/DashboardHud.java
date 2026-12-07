@@ -27,15 +27,16 @@ public final class DashboardHud {
     private static final int BAR_TOP = 12;
     private static final int MODIFIERS_TOP = 19;
     private static final int TEXT_HEIGHT = 8;
+    private static final int LINE_SPACING = 10;
+    private static final String SAMPLE_NAME = "Rare draining Zombie of Repulsion";
+    private static final String[] SAMPLE_MODIFIERS = { "Fiery Weakness Exhaust Gravity" };
 
-    /** Sized for one line of modifiers, which most mobs have. */
     private static final HudElement HEALTH_BAR = new HudElement(
         "infernalmobs:health_bar",
-        (screenWidth, screenHeight) -> new HudBounds(
-            screenWidth / 2 - BAR_WIDTH / 2,
-            NAME_TOP,
-            BAR_WIDTH,
-            MODIFIERS_TOP + TEXT_HEIGHT - NAME_TOP));
+        DashboardHud::getHealthBarBounds);
+
+    private static String shownName;
+    private static String[] shownModifiers;
 
     private DashboardHud() {}
 
@@ -47,7 +48,9 @@ public final class DashboardHud {
     }
 
     /** False means the player hid the bar, so skip drawing it and do not call {@link #endRender()}. */
-    public static boolean beginRender(ScaledResolution resolution) {
+    public static boolean beginRender(ScaledResolution resolution, String name, String[] modifiers) {
+        shownName = name;
+        shownModifiers = modifiers;
         return HudRegistry.beginRender(HEALTH_BAR, resolution);
     }
 
@@ -65,8 +68,29 @@ public final class DashboardHud {
         mc.ingameGUI.drawTexturedModalRect(bounds.x, BAR_TOP, 0, 74, BAR_WIDTH, BAR_HEIGHT);
         mc.ingameGUI.drawTexturedModalRect(bounds.x, BAR_TOP, 0, 79, BAR_WIDTH * 2 / 3, BAR_HEIGHT);
         int centerX = screenWidth / 2;
-        drawCentered(mc.fontRenderer, "Rare draining Zombie of Repulsion", centerX, NAME_TOP, 0xFFFF55);
-        drawCentered(mc.fontRenderer, "Fiery Weakness Exhaust Gravity", centerX, MODIFIERS_TOP, 0xFFFFFF);
+        drawCentered(mc.fontRenderer, SAMPLE_NAME, centerX, NAME_TOP, 0xFFFF55);
+        for (int i = 0; i < SAMPLE_MODIFIERS.length; i++) {
+            drawCentered(mc.fontRenderer, SAMPLE_MODIFIERS[i], centerX, MODIFIERS_TOP + i * LINE_SPACING, 0xFFFFFF);
+        }
+    }
+
+    /**
+     * The name, the bar and up to three modifier lines, as wide as the widest of them. The real mob's while the bar
+     * shows, otherwise the preview's.
+     */
+    private static HudBounds getHealthBarBounds(int screenWidth, int screenHeight) {
+        boolean showing = HEALTH_BAR.isCurrentlyShowing() && shownName != null;
+        String name = showing ? shownName : SAMPLE_NAME;
+        String[] modifiers = showing ? shownModifiers : SAMPLE_MODIFIERS;
+
+        FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        int width = Math.max(BAR_WIDTH, font.getStringWidth(name));
+        int bottom = BAR_TOP + BAR_HEIGHT;
+        for (int i = 0; i < modifiers.length && modifiers[i] != null; i++) {
+            width = Math.max(width, font.getStringWidth(modifiers[i]));
+            bottom = MODIFIERS_TOP + i * LINE_SPACING + TEXT_HEIGHT;
+        }
+        return new HudBounds(screenWidth / 2 - width / 2, NAME_TOP, width, bottom - NAME_TOP);
     }
 
     private static void drawCentered(FontRenderer font, String text, int centerX, int y, int color) {
