@@ -593,7 +593,7 @@ public class InfernalMobsCore {
         }
     }
 
-    private MobModifier stringToMobModifiers(String buffer) {
+    public MobModifier stringToMobModifiers(String buffer) {
         MobModifier lastMod = null;
 
         String[] tokens = buffer.split("\\s");
