@@ -31,6 +31,7 @@ import atomicstryker.infernalmobs.common.network.packets.HealthPacket;
 import atomicstryker.infernalmobs.common.network.packets.MobModsPacket;
 import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 public class InfernalMobsClient implements ISidedProxy {
@@ -44,6 +45,8 @@ public class InfernalMobsClient implements ISidedProxy {
 
     private long healthBarRetainTime;
     private EntityLivingBase retainedTarget;
+
+    private boolean dashboardLoaded;
 
     private final Vec3 scratchCameraPos = Vec3.createVectorHelper(0, 0, 0);
     private final Vec3 scratchCameraLook = Vec3.createVectorHelper(0, 0, 0);
@@ -63,6 +66,9 @@ public class InfernalMobsClient implements ISidedProxy {
     public void init() {
         MinecraftForge.EVENT_BUS.register(new RendererBossGlow());
         MinecraftForge.EVENT_BUS.register(this);
+
+        dashboardLoaded = Loader.isModLoaded("dashboard");
+        if (dashboardLoaded) DashboardHud.register();
     }
 
     @SubscribeEvent
@@ -119,58 +125,68 @@ public class InfernalMobsClient implements ISidedProxy {
             if (mod != null) {
                 askServerHealth(ent);
 
-                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                this.mc.getTextureManager()
-                    .bindTexture(Gui.icons);
-                GL11.glDisable(GL11.GL_BLEND);
-
                 EntityLivingBase target = (EntityLivingBase) ent;
-                String buffer = mod.getEntityDisplayName(target);
-
-                int screenwidth = event.resolution.getScaledWidth();
-                FontRenderer fontR = mc.fontRenderer;
-
-                GuiIngame gui = mc.ingameGUI;
-                short lifeBarLength = 182;
-                int x = screenwidth / 2 - lifeBarLength / 2;
-
-                int lifeBarLeft = (int) (mod.getActualHealth(target) / mod.getActualMaxHealth(target)
-                    * (float) (lifeBarLength + 1));
-                byte y = 12;
-                gui.drawTexturedModalRect(x, y, 0, 74, lifeBarLength, 5);
-
-                if (lifeBarLeft > 0) {
-                    gui.drawTexturedModalRect(x, y, 0, 79, lifeBarLeft, 5);
-                }
-
-                int yCoord = 1;
-                fontR
-                    .drawStringWithShadow(buffer, screenwidth / 2 - fontR.getStringWidth(buffer) / 2, yCoord, 0x2F96EB);
-
-                // spacing for healthbar
-                yCoord += 8;
-
-                String[] display = mod.getDisplayNames();
-                int i = 0;
-                while (i < display.length && display[i] != null) {
-                    yCoord += 10;
-                    fontR.drawStringWithShadow(
-                        display[i],
-                        screenwidth / 2 - fontR.getStringWidth(display[i]) / 2,
-                        yCoord,
-                        0xffffff);
-                    i++;
-                }
-
-                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                this.mc.getTextureManager()
-                    .bindTexture(Gui.icons);
-
                 if (!retained) {
                     retainedTarget = target;
                     healthBarRetainTime = System.currentTimeMillis() + 3000L;
                 }
 
+                if (dashboardLoaded && !DashboardHud
+                    .beginRender(event.resolution, mod.getEntityDisplayName(target), mod.getDisplayNames())) {
+                    return;
+                }
+                try {
+                    GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                    this.mc.getTextureManager()
+                        .bindTexture(Gui.icons);
+                    GL11.glDisable(GL11.GL_BLEND);
+
+                    String buffer = mod.getEntityDisplayName(target);
+
+                    int screenwidth = event.resolution.getScaledWidth();
+                    FontRenderer fontR = mc.fontRenderer;
+
+                    GuiIngame gui = mc.ingameGUI;
+                    short lifeBarLength = 182;
+                    int x = screenwidth / 2 - lifeBarLength / 2;
+
+                    int lifeBarLeft = (int) (mod.getActualHealth(target) / mod.getActualMaxHealth(target)
+                        * (float) (lifeBarLength + 1));
+                    byte y = 12;
+                    gui.drawTexturedModalRect(x, y, 0, 74, lifeBarLength, 5);
+
+                    if (lifeBarLeft > 0) {
+                        gui.drawTexturedModalRect(x, y, 0, 79, lifeBarLeft, 5);
+                    }
+
+                    int yCoord = 1;
+                    fontR.drawStringWithShadow(
+                        buffer,
+                        screenwidth / 2 - fontR.getStringWidth(buffer) / 2,
+                        yCoord,
+                        0x2F96EB);
+
+                    // spacing for healthbar
+                    yCoord += 8;
+
+                    String[] display = mod.getDisplayNames();
+                    int i = 0;
+                    while (i < display.length && display[i] != null) {
+                        yCoord += 10;
+                        fontR.drawStringWithShadow(
+                            display[i],
+                            screenwidth / 2 - fontR.getStringWidth(display[i]) / 2,
+                            yCoord,
+                            0xffffff);
+                        i++;
+                    }
+
+                    GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                    this.mc.getTextureManager()
+                        .bindTexture(Gui.icons);
+                } finally {
+                    if (dashboardLoaded) DashboardHud.endRender();
+                }
             }
         }
     }
